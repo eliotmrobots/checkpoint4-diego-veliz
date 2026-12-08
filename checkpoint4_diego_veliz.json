@@ -1,0 +1,469 @@
+{
+  "name": "CHECKPOINT 4- INTEGRACIONES",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1808,
+        16
+      ],
+      "id": "d53216c9-824e-433a-bae3-e9cbd3c1eed8",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0vQcM88zqNazWhZN",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5f1354fd-da6c-466f-a247-0f6c75c4640f",
+              "leftValue": "={{ $json.Subject }}",
+              "rightValue": "Auto-reply|Out of office|Undeliverable|Automatic reply|Respuesta automática",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "id": "025baf91-3093-4f24-b140-1b72760f4a16",
+              "leftValue": "={{ $json.From }}",
+              "rightValue": "no-reply@",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1328,
+        16
+      ],
+      "id": "3637dbfe-d39c-49de-b0b5-bc41ca84d01d",
+      "name": "(Anti auto-reply)"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1168,
+        -384
+      ],
+      "id": "363d2fc7-2bb3-401a-9c9e-77283ebe4095",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sos un asistente de atención al cliente para una clínica. \nTu tarea es leer el correo que recibimos y redactar una respuesta profesional, amable y concisa. \nSi el cliente pide un turno, ofrecé agendar una reunión. Si hace una consulta, respondela.\n\nDatos del correo:\nRemitente: {{ $('Gmail Trigger').item.json.From }}\nAsunto: {{ $('Gmail Trigger').item.json.Subject }}\nCuerpo del mensaje: {{ $('Gmail Trigger').item.json.snippet }}",
+        "options": {
+          "systemMessage": "Sos un asistente de atención al cliente. Tu objetivo es redactar respuestas claras y profesionales.\nSi el cliente pide un turno, ofrecé agendar una reunión.\nNo inventes datos de contacto ni horarios de la clínica."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -976,
+        32
+      ],
+      "id": "87603061-6ef7-4bad-9415-911699beaabb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "maxTokensToSample": 1000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -1296,
+        224
+      ],
+      "id": "29e07fb8-911b-4fa8-83b3-d16f7f22a14c",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "eQv1XTTthfUTMWGC",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "13f78be2-242f-4e3b-9ba0-e7825cb0dc84",
+              "name": "email",
+              "value": "={{ $('Gmail Trigger').item.json.From.split('<')[1].replace('>', '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "17dd6301-183b-41be-a388-e67d832d02aa",
+              "name": "subject",
+              "value": "={{ $('Gmail Trigger').item.json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "cc4a7312-b0af-4a27-b7b9-f15e8817a079",
+              "name": "body_text",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -560,
+        32
+      ],
+      "id": "59c37547-356d-4b1c-b89d-234e5f98066f",
+      "name": "set de limpieza"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "search",
+        "filterGroupsUi": {
+          "filterGroupsValues": [
+            {
+              "filtersUi": {
+                "filterValues": [
+                  {
+                    "propertyName": "email|string",
+                    "value": "={{ $json.email }}"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        -256,
+        32
+      ],
+      "id": "97b53378-d7ee-4573-a7d2-d79ed3def572",
+      "name": "Search contacts",
+      "alwaysOutputData": true,
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "is8GxRUXHq73ayQf",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bf5cf354-3770-4659-af6c-1aefcff673dd",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        80,
+        32
+      ],
+      "id": "78b167cf-5f22-4986-9e14-4ca485bf0976",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "email": "={{ $('set de limpieza').item.json.email }}",
+        "additionalFields": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        304,
+        -64
+      ],
+      "id": "88252b49-283f-4206-b881-f6a319837a71",
+      "name": "HubSpot - CREATE (Rama True)",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "is8GxRUXHq73ayQf",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "email": "={{ $('set de limpieza').item.json.email }}",
+        "additionalFields": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        192
+      ],
+      "id": "aeeb790f-e2e5-4510-b0dc-aec86fa1fd9c",
+      "name": "HubSpot - UPDATE (Rama False)",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "is8GxRUXHq73ayQf",
+          "name": "HubSpot account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: {{ $('set de limpieza').item.json.subject }}",
+        "message": "={{ $('AI Agent').item.json.output }}",
+        "options": {
+          "sendTo": "={{ $('set de limpieza').item.json.email }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        -48
+      ],
+      "id": "571ccaf7-13b2-4384-9a82-38585f6c3ef8",
+      "name": "Create a draft",
+      "webhookId": "8452fb14-c7c0-45ed-9a62-cbf743c95f6e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0vQcM88zqNazWhZN",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "=channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CQ7MCAPH9",
+          "mode": "id"
+        },
+        "user": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "text": "=Nuevo correo procesado para {{ $('set de limpieza').item.json.email }}. Se generó un borrador de respuesta.",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        1072,
+        -48
+      ],
+      "id": "52746a9b-a887-45df-a678-af9431d5c78d",
+      "name": "Send a message",
+      "webhookId": "10dfc40c-b661-462c-a508-e33feb4033b4",
+      "credentials": {
+        "slackApi": {
+          "id": "QsTv7KlMqtfKygUW",
+          "name": "Slack account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "(Anti auto-reply)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "(Anti auto-reply)": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "set de limpieza",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set de limpieza": {
+      "main": [
+        [
+          {
+            "node": "Search contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search contacts": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HubSpot - CREATE (Rama True)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HubSpot - UPDATE (Rama False)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot - CREATE (Rama True)": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot - UPDATE (Rama False)": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a draft": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "6f8d1c74-1242-479d-9df6-6e1abb95c64d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2a627e8f524157974ca85c3c025a4c375aa1cb7e3323317673a9d0e1f9965517"
+  },
+  "nodeGroups": [],
+  "id": "kyIRc02cdoiQ4zDv",
+  "tags": []
+}
