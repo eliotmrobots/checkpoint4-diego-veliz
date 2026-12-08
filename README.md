@@ -6,7 +6,7 @@
 **Módulo:** 4
 
 ## Credenciales Conectadas (OAuth2)
-*(Insertar acá la captura recortada de las 3 credenciales)*
+
 
 ## Descripción del Workflow
 - **Gmail:** Trigger de entrada y creación de borradores (Human-in-the-loop).
